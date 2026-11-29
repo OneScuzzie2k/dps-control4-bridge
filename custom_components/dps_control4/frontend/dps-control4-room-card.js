@@ -1,4 +1,4 @@
-// DP-Solutions Control4 Room Card v0.11.0
+// DP-Solutions Control4 Room Card v0.11.1
 function dpsEsc(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char]));}
 function dpsRegistryValue(collection,key){if(!collection)return null;if(typeof collection.get==="function")return collection.get(key)||null;if(Array.isArray(collection))return collection.find(item=>item?.entity_id===key||item?.id===key)||null;return collection[key]||null;}
 function dpsConfigEntryIds(hass,entityId){
@@ -342,6 +342,5 @@ class DPSControl4RoomCard extends HTMLElement {
 customElements.define("dps-control4-room-card-editor",DPSControl4RoomCardEditor);
 customElements.define("dps-control4-room-card",DPSControl4RoomCard);
 window.customCards=window.customCards||[];
-window.customCards.push({type:"dps-control4-room-card",name:"DP-Solutions Control4 Room",description:"Responsive whole-room media control panel",version:"0.11.0"});
+window.customCards.push({type:"dps-control4-room-card",name:"DP-Solutions Control4 Room",description:"Responsive whole-room media control panel",version:"0.11.1"});
 if(typeof module!=="undefined")module.exports={DPSControl4RoomCard,DPSControl4RoomCardEditor};
-

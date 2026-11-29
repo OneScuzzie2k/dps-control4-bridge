@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from aiohttp import web
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import HomeAssistantView
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import device_registry as dr
 
@@ -31,13 +33,25 @@ from .coordinator import Control4Coordinator
 from .source_model import select_enabled_room_ids
 
 
+class RoomCardView(HomeAssistantView):
+    """Serve the bundled card with revalidation after integration updates."""
+
+    url = "/dps_control4/room-card.js"
+    name = "dps_control4:room_card"
+    requires_auth = False
+
+    async def get(self, request: web.Request) -> web.FileResponse:
+        """Browser heuristic caching must not retain an older remote card."""
+        return web.FileResponse(
+            Path(__file__).parent / "frontend/dps-control4-room-card.js",
+            headers={"Cache-Control": "no-cache, max-age=0, must-revalidate"},
+        )
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     domain_data = hass.data.setdefault(DOMAIN, {})
     if not domain_data.get("card_registered"):
-        await hass.http.async_register_static_paths([
-            StaticPathConfig("/dps_control4/room-card.js",
-                str(Path(__file__).parent / "frontend/dps-control4-room-card.js"), False)
-        ])
+        hass.http.register_view(RoomCardView())
         domain_data["card_registered"] = True
     client = Control4BridgeClient(
         async_get_clientsession(hass),

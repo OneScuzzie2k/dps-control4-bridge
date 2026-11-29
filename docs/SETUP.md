@@ -1,4 +1,4 @@
-# Setup for HA/card 0.11.0
+# Setup for HA/card 0.11.1
 
 1. Update the existing bridge instance in Composer with the protected driver supplied by DP-Solutions. Preserve the instance to retain programming and settings. Confirm the listener is running before updating HA.
 2. Install the public HA integration from `OneScuzzie2k/dps-control4-bridge` using HACS/Marketplace and restart HA.

@@ -1,4 +1,4 @@
-# Migration to 0.11.0
+# Migration to 0.11.1
 
 Update the existing Control4 bridge instance with the protected driver and verify its listener before updating HA. The HA integration requires the new licence endpoint and will request reauthentication with older or unlicensed drivers.
 
