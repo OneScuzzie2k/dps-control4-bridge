@@ -2,7 +2,7 @@
 
 Use the Sonos or Music Assistant entity for music selection. Use the Control4 room entities for routing, volume, mute and room power. A shared Sonos Port supplies one stream: every routed room hears that same stream. It cannot play different tracks in different amplifier zones.
 
-Verify the Port output, amplifier input and room endpoints in Composer before configuring **Shared Audio Source IDs** (protected driver 0.12.0). Only rooms whose Listen inventory contains that source can receive it. Disable auto-play-on-selection and pause-when-unused in the source driver. Joining selects the source in the destination room without sending play, pause or queue commands to Sonos.
+Verify the Port output, amplifier input and room endpoints in Composer before configuring **Shared Audio Source IDs** (protected driver 0.12.0). Only rooms whose Listen inventory contains that source can receive it. Driver 0.12.1 also accepts `sourceID|roomID,roomID` records (semicolon-separated), restricting a physical source to the verified rooms when network service proxies advertise additional logical paths. Disable auto-play-on-selection and pause-when-unused in the source driver. Joining selects the source in the destination room without sending play, pause or queue commands to Sonos.
 
 ## Actions
 
@@ -14,7 +14,7 @@ action: media_player.select_source
 target:
   entity_id: media_player.first_room
 data:
-  source: "Listen: Sonos Port"
+  source: "Sonos Port"
 ```
 
 Use the exact label in the room's `source_list`; installations may use another name.
