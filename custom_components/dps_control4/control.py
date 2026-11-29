@@ -10,8 +10,9 @@ if TYPE_CHECKING:
     from .coordinator import Control4Coordinator
 
 NAVIGATION = {"up", "down", "left", "right", "select", "back", "menu", "home"}
-TRANSPORT = {"play", "pause", "play_pause", "stop", "next", "previous"}
-REMOTE_COMMANDS = {"back": "menu", "menu": "home", "home": "home"}
+TRANSPORT = {"play", "pause", "play_pause", "stop", "next", "previous", "rewind", "fast_forward"}
+REMOTE_COMMANDS = {"back": "menu", "menu": "home", "home": "home",
+                   "rewind": "skip_backward", "fast_forward": "skip_forward"}
 MEDIA_SERVICES = {
     "play": ("media_play", MediaPlayerEntityFeature.PLAY),
     "pause": ("media_pause", MediaPlayerEntityFeature.PAUSE),
@@ -56,6 +57,9 @@ async def async_control_room(coordinator: "Control4Coordinator", room_id: str, c
         if not remote_state or remote_state.state in ("unavailable", "unknown"):
             raise UnsupportedControlAdapter("mapped Home Assistant remote is unavailable")
         remote_command = REMOTE_COMMANDS.get(command, command)
+        if command == "play_pause":
+            media_state = coordinator.hass.states.get(media_entity) if media_entity else None
+            remote_command = "pause" if media_state and media_state.state == "playing" else "play"
         await coordinator.hass.services.async_call(
             "remote", "send_command", {"entity_id": remote_entity, "command": [remote_command]}, blocking=True
         )

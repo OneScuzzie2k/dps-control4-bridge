@@ -35,7 +35,7 @@ def test_garage_card_live_like_dom_fixtures() -> None:
 
 def test_card_passive_update_safety_contract() -> None:
     card = (ROOT / "frontend" / "dps-control4-room-card.js").read_text(encoding="utf-8")
-    assert "Room Card v0.10.0" in card
+    assert "Room Card v0.11.0" in card
     assert "relevantStateSignature" in card
     assert "signature===this._relevantStateSignature" in card
     assert "patchNode(currentCard,nextCard)" in card

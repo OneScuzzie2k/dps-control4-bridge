@@ -1,3 +1,4 @@
+(async()=>{
 const assert = require("assert");
 
 class FakeNode {
@@ -59,6 +60,9 @@ assert(off.includes("white-space:nowrap"),"source labels must not wrap character
 assert(!off.includes("overflow-x:auto"),"source grid must not scroll horizontally");
 assert(off.includes('data-tab="watch"')&&off.includes('data-tab="listen"'),"Watch/Listen tabs missing");
 const listen=render("on",{},"listen");
+const audioFavourites={favourites:[{id:"radio-1",name:"Radio favourite"}]};
+assert(render("off",audioFavourites,"listen").includes('data-favourite="radio-1"'),"Listen must show audio favourites even when the room is off");
+for(const state of ["off","on"])assert(!render(state,audioFavourites,"watch").includes('data-favourite="radio-1"'),"Watch must never show audio favourites");
 assert.strictEqual((listen.match(/data-source-kind="listen"/g)||[]).length,16,"Listen tab must render all 16 sources");
 assert.strictEqual((listen.match(/data-source-kind="watch"/g)||[]).length,0,"Listen tab must not leave a vertical Watch rail");
 
@@ -71,13 +75,33 @@ assert(apple.includes('data-mapping-key="watch:2579"'),"Apple TV proxy mapping k
 assert(apple.includes('data-media-player="media_player.garage_apple_tv"'),"mapped Apple TV media player missing");
 assert(apple.includes('data-remote="remote.garage"'),"mapped Apple TV remote missing");
 const mapped=cardWithCalls({active_source_name:"Apple TV",active_source_kind:"watch",active_source_id:2579,resolved_control_adapter:"home_assistant_remote",mapped_remote_entity:"remote.garage_apple_tv",available_controls:["left"]});
-mapped.card.remoteCommand("left");
+await mapped.card.remoteCommand("left");
 assert.deepStrictEqual(mapped.calls,[["remote","send_command",{entity_id:"remote.garage_apple_tv",command:["left"]}]],"Apple TV command must use only the mapped HA remote");
 
-const sky=render("on",{active_source_name:"Sky Q",active_source_kind:"watch",active_source_id:2393,control_adapter:"control4_native",resolved_control_adapter:"control4_native",available_controls:["up","down","left","right","select","back","home","channel_up","channel_down","play_pause"]});
+const sky=render("on",{active_source_name:"Sky Q",active_source_kind:"watch",active_source_id:2393,control_adapter:"control4_native",resolved_control_adapter:"control4_native",available_controls:["up","down","left","right","select","back","home","channel_up","channel_down","play","pause","guide","info","recordings","exit","rewind","fast_forward","record","red","green","yellow","blue",...Array.from({length:10},(_,i)=>`digit_${i}`)]});
 assert(sky.includes('data-source-id="2393"'));
 assert(sky.includes('data-command="up"')&&sky.includes('data-command="channel_up"'),"native Control4 remote pad missing");
 assert(sky.includes('source-chip active')&&sky.includes("Sky Q"),"active native source not highlighted");
+
+assert(sky.includes('aria-label="Channel number keypad"'));
+for(const command of ["guide","info","recordings","exit","rewind","fast_forward","record","red","green","yellow","blue",...Array.from({length:10},(_,i)=>`digit_${i}`)])assert(sky.includes(`data-command="${command}"`),`Sky ${command} missing`);
+assert(sky.includes('class="handset sky"')&&sky.includes('Change source')&&sky.includes('class="watching"'));
+assert(apple.includes('class="handset apple"')&&!apple.includes('aria-label="Channel number keypad"'));
+const sequenced=cardWithCalls({active_source_id:2393,resolved_control_adapter:"control4_native",available_controls:["digit_1","digit_0","guide"]});
+await Promise.all([sequenced.card.remoteCommand("digit_1"),sequenced.card.remoteCommand("digit_0"),sequenced.card.remoteCommand("digit_1")]);
+assert.deepStrictEqual(sequenced.calls.map(call=>call[2].media_content_id),["digit_1","digit_0","digit_1"],"repeated digits must retain order");
+let release;
+sequenced.card._hass.callService=(...args)=>{sequenced.calls.push(args);return new Promise(resolve=>release=resolve);};
+const initial=sequenced.card.remoteCommand("guide");
+await Promise.resolve();
+const stale=sequenced.card.remoteCommand("digit_1");
+sequenced.card._hass.states["media_player.garage"].attributes.active_source_id=2579;
+release();await Promise.all([initial,stale]);
+assert.strictEqual(sequenced.calls.length,4,"queued key must not reach a newly selected source");
+const applePlayback=cardWithCalls({active_source_id:2579,resolved_control_adapter:"home_assistant_remote",mapped_remote_entity:"remote.garage",mapped_media_player:"media_player.apple",available_controls:["play_pause","rewind"]});
+applePlayback.card._hass.states["media_player.apple"]={state:"playing",attributes:{}};
+await applePlayback.card.remoteCommand("play_pause");await applePlayback.card.remoteCommand("rewind");
+assert.deepStrictEqual(applePlayback.calls.map(call=>call[2].command),[["pause"],["skip_backward"]]);
 
 const unavailable=render("off",{watch_sources:[],listen_sources:[]});
 assert(unavailable.includes("No AV sources discovered for this room. Refresh AV rooms in Control4."),"empty inventory diagnostic missing");
@@ -239,3 +263,5 @@ const videoOnly=render("off",{watch_sources:watchSources,listen_sources:[]});
 assert(!videoOnly.includes('data-tab="listen"'),"video-only room must not offer Listen");
 const noAV=render("off",{watch_sources:[],listen_sources:[]});
 assert(noAV.includes('No AV sources discovered'),"no-source room needs an honest discovery message");
+
+})().catch(error=>{console.error(error);process.exitCode=1;});

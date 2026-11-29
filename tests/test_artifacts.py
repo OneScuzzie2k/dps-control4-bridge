@@ -10,7 +10,7 @@ INTEGRATION = ROOT / "custom_components/dps_control4"
 def test_hacs_manifest_and_package():
     manifest = json.loads((INTEGRATION / "manifest.json").read_text())
     assert manifest["domain"] == "dps_control4"
-    assert manifest["version"] == "0.10.0"
+    assert manifest["version"] == "0.11.0"
     assert manifest["config_flow"] is True
     assert json.loads((ROOT / "hacs.json").read_text())["name"] == "DP-Solutions Control4"
     with zipfile.ZipFile(ROOT / "dist/dps_control4.zip") as archive:

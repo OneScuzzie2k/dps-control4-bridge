@@ -1,6 +1,6 @@
 # DP-Solutions Control4 Bridge
 
-Home Assistant integration and room card for the licensed DP-Solutions Control4 driver. HA and card version: 0.10.0. The protected driver is maintained privately and supplied separately by DP-Solutions.
+Home Assistant integration and room card for the licensed DP-Solutions Control4 driver. HA and card version: 0.11.0. The protected driver is maintained privately and supplied separately by DP-Solutions.
 
 The bridge discovers AV rooms and their routed sources from Control4. Audio-only rooms show Listen; video-only rooms show Watch; rooms with both offer both. HA exposes room power, volume, mute, available sources and the transport or remote commands supported by the source driver. Sources appear in rooms that can route them; physical installation location alone does not determine availability.
 

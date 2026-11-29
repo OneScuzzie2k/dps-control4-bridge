@@ -228,6 +228,9 @@ class Control4Coordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         adapter = mapping.get("resolved_adapter", mapping.get("adapter", "auto"))
         bridge = set(self.room_state(room_id).get("supported_remote_commands", {}))
         remote = mapping.get("remote") and {"up", "down", "left", "right", "select", "back", "menu", "home", "play", "pause", "play_pause"} or set()
+        remote_entry = er.async_get(self.hass).async_get(mapping["remote"]) if mapping.get("remote") else None
+        if remote_entry and remote_entry.platform == "apple_tv":
+            remote.update({"rewind", "fast_forward", "next", "previous"})
         media: set[str] = set()
         media_entity = mapping.get("media_player")
         state = self.hass.states.get(media_entity) if media_entity else None
