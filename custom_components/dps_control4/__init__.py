@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import device_registry as dr
 
-from .client import Control4BridgeClient, Control4BridgeError
+from .client import (
+    Control4BridgeClient, Control4BridgeError, Control4BridgeLicenseError,
+    Control4BridgeUpgradeRequired, Control4BridgeAuthError,
+)
 from .const import (
     CONF_COMPANION_MAPPINGS,
     CONF_ENABLED_ROOMS,
@@ -25,12 +32,27 @@ from .source_model import select_enabled_room_ids
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    domain_data = hass.data.setdefault(DOMAIN, {})
+    if not domain_data.get("card_registered"):
+        await hass.http.async_register_static_paths([
+            StaticPathConfig("/dps_control4/room-card.js",
+                str(Path(__file__).parent / "frontend/dps-control4-room-card.js"), False)
+        ])
+        domain_data["card_registered"] = True
     client = Control4BridgeClient(
         async_get_clientsession(hass),
         entry.data[CONF_HOST],
         entry.data[CONF_PORT],
         entry.data[CONF_TOKEN],
     )
+    try:
+        await client.require_license()
+    except (Control4BridgeLicenseError, Control4BridgeUpgradeRequired, Control4BridgeAuthError) as err:
+        await client.close()
+        raise ConfigEntryAuthFailed(str(err)) from err
+    except Control4BridgeError as err:
+        await client.close()
+        raise ConfigEntryNotReady(str(err)) from err
     exposed = await client.get_rooms()
     bridge_supports_system_rooms = True
     try:

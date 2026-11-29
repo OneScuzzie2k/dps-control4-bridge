@@ -13,6 +13,7 @@ from .const import DOMAIN
 from .coordinator import Control4Coordinator
 from .entity import Control4RoomEntity
 from .metadata import build_current_media, clean_media_value
+from .source_model import source_choices
 
 
 async def async_setup_entry(
@@ -109,11 +110,10 @@ class Control4RoomMediaPlayer(Control4RoomEntity, MediaPlayerEntity):
 
     @property
     def source_list(self) -> list[str]:
-        return [
-            item["name"]
-            for item in self.coordinator.display_sources(self.room_id, "watch")
-            if item.get("selection_mode") != "favourite_group"
-        ]
+        return [item["name"] for item in source_choices({
+            kind: self.coordinator.display_sources(self.room_id, kind)
+            for kind in ("watch", "listen")
+        })]
 
     @property
     def media_title(self) -> str | None:
@@ -210,6 +210,9 @@ class Control4RoomMediaPlayer(Control4RoomEntity, MediaPlayerEntity):
             "watch_sources": all_sources["watch"],
             "listen_sources": all_sources["listen"],
             "source_counts": source_counts,
+            "av_capabilities": self.room.get("av_capabilities", {
+                "watch": bool(all_sources["watch"]), "listen": bool(all_sources["listen"]),
+            }),
             "watch_sources_discovered": source_counts["watch"]["discovered"],
             "watch_sources_visible": source_counts["watch"]["visible"],
             "watch_sources_hidden": source_counts["watch"]["hidden"],
@@ -234,8 +237,8 @@ class Control4RoomMediaPlayer(Control4RoomEntity, MediaPlayerEntity):
             "mapped_remote_entity": mapping.get("remote"),
             "control_adapter": mapping.get("adapter", "auto"),
             "resolved_control_adapter": mapping.get("resolved_adapter", "none"),
-            "navigation_capability": "available" if mapping.get("remote") and mapping.get("resolved_adapter") == "home_assistant_remote" else "unavailable",
-            "control_capability_reason": "mapped Home Assistant remote" if mapping.get("remote") else "Home Assistant remote not mapped",
+            "navigation_capability": "available" if any(command in available_controls for command in ("up", "down", "left", "right", "select")) else "unavailable",
+            "control_capability_reason": "Control4 source controls" if mapping.get("resolved_adapter") == "control4_native" else "mapped Home Assistant remote" if mapping.get("remote") else "No supported controls reported for this source",
             "source_mapping_diagnostics": mapping_diagnostics,
             **self.current_media,
         }
@@ -269,6 +272,11 @@ class Control4RoomMediaPlayer(Control4RoomEntity, MediaPlayerEntity):
             kind: self.coordinator.display_sources(self.room_id, kind)
             for kind in ("watch", "listen")
         }
+        if requested_kind is None:
+            for choice in source_choices(sources):
+                if choice["name"] == source:
+                    requested_kind, source = choice["kind"], choice["source_name"]
+                    break
         for kind in ((requested_kind,) if requested_kind else ("watch", "listen")):
             for item in sources.get(kind, []):
                 if item.get("name") == source:

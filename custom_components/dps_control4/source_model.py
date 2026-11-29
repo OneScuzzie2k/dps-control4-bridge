@@ -5,6 +5,19 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+
+def source_choices(sources: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Build the native HA source picker for both AV kinds without ambiguous labels."""
+    rows = [(kind, item) for kind in ("watch", "listen") for item in sources.get(kind, [])
+            if item.get("selection_mode") != "favourite_group"]
+    counts: dict[str, int] = {}
+    for _, item in rows:
+        name = str(item.get("name", ""))
+        counts[name] = counts.get(name, 0) + 1
+    return [{"name": f'{item["name"]} ({kind.title()})' if counts[str(item["name"])] > 1 else item["name"],
+             "source_name": item["name"], "kind": kind, "device_id": item["device_id"]}
+            for kind, item in rows]
+
 SOURCE_CLASSES = {
     "physical_source",
     "logical_source",

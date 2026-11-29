@@ -124,6 +124,7 @@ class Control4Coordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             elif result.get("source_classification") == "receiver_service" and result.get("media_player"): resolved = "home_assistant_media_player"
             elif result.get("remote"): resolved = "home_assistant_remote"
             elif result.get("media_player"): resolved = "home_assistant_media_player"
+            elif self.room_state(room_id).get("supported_remote_commands"): resolved = "control4_native"
             else: resolved = "none"
         result["resolved_adapter"] = resolved
         return result

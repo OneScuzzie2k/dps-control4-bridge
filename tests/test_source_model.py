@@ -230,3 +230,12 @@ def test_non_empty_inventory_refresh_replaces_only_observed_kind() -> None:
     result = retain_source_inventory(retained, {"watch": [{"device_id": 3}], "listen": []})
     assert result["watch"] == [{"device_id": 3}]
     assert result["listen"] == [{"device_id": 2}]
+
+
+def test_native_picker_includes_audio_and_disambiguates_shared_names():
+    sources = {"watch": [{"name": "Shared", "device_id": 1}],
+               "listen": [{"name": "Shared", "device_id": 1}, {"name": "Radio", "device_id": 2}]}
+    choices = MODULE.source_choices(sources)
+    assert [(c["name"], c["kind"]) for c in choices] == [
+        ("Shared (Watch)", "watch"), ("Shared (Listen)", "listen"), ("Radio", "listen")]
+    assert MODULE.source_choices({"watch": [], "listen": [{"name": "Radio", "device_id": 2}]})[0]["kind"] == "listen"

@@ -10,3 +10,7 @@ __pycache__/
 /.codex/
 /.agents/
 *.log
+/.private/
+*.private.pem
+
+/control4/

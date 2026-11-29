@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<c4zproject>
-  <projectfiles>
-    <file>driver.xml</file>
-    <file>driver.lua</file>
-    <file>documentation.html</file>
-  </projectfiles>
-</c4zproject>

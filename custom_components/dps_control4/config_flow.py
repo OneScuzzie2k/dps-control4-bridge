@@ -30,6 +30,8 @@ from .client import (
     Control4BridgeClient,
     Control4BridgeError,
     Control4BridgeConnectionError,
+    Control4BridgeLicenseError,
+    Control4BridgeUpgradeRequired,
 )
 from .const import (
     CONF_COMPANION_MAPPINGS,
@@ -73,12 +75,23 @@ class DPSControl4ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._connection: dict[str, Any] = {}
         self._rooms: list[dict[str, Any]] = []
+        self._license_status: dict[str, Any] = {}
+
+    def _client(self) -> Control4BridgeClient:
+        return Control4BridgeClient(async_get_clientsession(self.hass),
+            self._connection[CONF_HOST], self._connection[CONF_PORT], self._connection[CONF_TOKEN])
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
-                self._rooms = await _validate(self.hass, user_input)
+                self._connection = dict(user_input)
+                self._license_status = await self._client().get_license()
+                if self._license_status.get("valid") is not True:
+                    return await self.async_step_license()
+                self._rooms = await _validate(self.hass, self._connection)
+            except Control4BridgeUpgradeRequired:
+                errors["base"] = "driver_upgrade_required"
             except Control4BridgeAuthError:
                 errors["base"] = "invalid_auth"
             except Control4BridgeConnectionError:
@@ -108,6 +121,43 @@ class DPSControl4ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
         )
+
+    async def async_step_license(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Accept a key issued privately by DP-Solutions; never generate one in HA."""
+        errors: dict[str, str] = {}
+        try:
+            client = self._client()
+            if user_input is not None:
+                await client.activate_license(user_input["license_key"])
+            self._license_status = await client.get_license()
+            if self._license_status.get("valid") is True:
+                if self.context.get("source") == "reauth":
+                    return self.async_update_reload_and_abort(self._get_reauth_entry())
+                # Resume the normal entry creation path and preserve bridge unique IDs.
+                return await self.async_step_user(dict(self._connection))
+            if user_input is not None:
+                errors["base"] = "invalid_license"
+        except Control4BridgeLicenseError:
+            errors["base"] = "invalid_license"
+        except Control4BridgeUpgradeRequired:
+            errors["base"] = "driver_upgrade_required"
+        except Control4BridgeAuthError:
+            errors["base"] = "invalid_auth"
+        except Control4BridgeError:
+            errors["base"] = "cannot_connect"
+        return self.async_show_form(
+            step_id="license",
+            data_schema=vol.Schema({vol.Required("license_key"): str}),
+            description_placeholders={
+                "request_code": str(self._license_status.get("request_code", "Unavailable — check the controller driver")),
+                "status": str(self._license_status.get("status", "Activation required")),
+            },
+            errors=errors,
+        )
+
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> FlowResult:
+        self._connection = dict(entry_data)
+        return await self.async_step_license()
 
     @staticmethod
     @callback
@@ -150,6 +200,7 @@ class DPSControl4OptionsFlow(OptionsFlow):
         return self.async_show_menu(
             step_id="init",
             menu_options=[
+                "license",
                 "rooms",
                 "source_mapping",
                 "tunein_favourites",
@@ -157,6 +208,31 @@ class DPSControl4OptionsFlow(OptionsFlow):
                 "diagnostics",
             ],
         )
+
+    async def async_step_license(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Show the request and replace an existing licence without losing options."""
+        data = self.config_entry.data
+        client = Control4BridgeClient(async_get_clientsession(self.hass),
+            data[CONF_HOST], data[CONF_PORT], data[CONF_TOKEN])
+        errors: dict[str, str] = {}
+        status: dict[str, Any] = {}
+        try:
+            if user_input and user_input.get("license_key", "").strip():
+                await client.activate_license(user_input["license_key"])
+                await client.require_license()
+                return self.async_create_entry(data=dict(self.config_entry.options))
+            status = await client.get_license()
+        except Control4BridgeLicenseError:
+            errors["base"] = "invalid_license"
+            status = await client.get_license()
+        except Control4BridgeUpgradeRequired:
+            errors["base"] = "driver_upgrade_required"
+        except Control4BridgeError:
+            errors["base"] = "cannot_connect"
+        return self.async_show_form(step_id="license",
+            data_schema=vol.Schema({vol.Optional("license_key"): str}), errors=errors,
+            description_placeholders={"request_code": str(status.get("request_code", "Unavailable")),
+                "status": str(status.get("status", "Unavailable"))})
 
     def _ha_device_candidates(self) -> list[dict[str, Any]]:
         """Build friendly registry candidates while retaining media-player and remote entities."""

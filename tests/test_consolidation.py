@@ -75,14 +75,6 @@ def test_tunein_feedback_is_friendly_and_playing():
     assert result["active_source_name"] == "TuneIn"
     assert result["station_name"] == "BBC Radio 1Xtra" and result["playback_state"] == "playing"
 
-def test_driver_levels_and_visibility_contract():
-    lua = (ROOT / "control4" / "driver.lua").read_text()
-    xml = ET.parse(ROOT / "control4" / "driver.xml").getroot()
-    items = [x.text for x in xml.findall("./config/properties/property[name='Diagnostic Level']/items/item")]
-    assert items == ["Off", "Standard", "Verbose"]
-    assert "function DPSBridgeRuntime.log_standard" in lua and 'DPSBridgeRuntime.diagnostic_level() == "Verbose"' in lua
-    visibility = lua.split("function DPSBridgeRuntime.configure_composer_property_visibility()", 1)[1].split("function OnDriverInit", 1)[0]
-    assert '"Graph Nodes"' in visibility and '"Diagnostic Source"' in visibility
 
 def test_card_has_no_source_specific_dispatch_logic():
     card = (ROOT / "frontend" / "dps-control4-room-card.js").read_text()
@@ -132,27 +124,11 @@ def test_visibility_uses_room_kind_proxy_keys_and_preserves_full_diagnostics():
     assert 'f"{room_id}|{kind}|{proxy_id}"' in mapping
     assert "mapping_key(kind, proxy_id)" in mapping
     assert "return True" in mapping
-    assert 'display_sources(self.room_id, "watch")' in media
+    assert 'display_sources(self.room_id, kind)' in media
     assert 'kind: self.coordinator.display_sources(self.room_id, kind, visible_only=False)' in media
     assert '"watch_sources": all_sources["watch"]' in media
     assert 'source.visible_in_home_assistant!==false' in card
     for field in ("watch_sources_discovered", "watch_sources_visible", "watch_sources_hidden", "watch_sources_mapped", "listen_sources_discovered", "listen_sources_visible", "listen_sources_hidden", "listen_sources_mapped"):
         assert field in media
 
-def test_control4_top_level_local_limit_has_margin():
-    lua = (ROOT / "control4" / "driver.lua").read_text()
-    count = 0
-    for line in lua.splitlines():
-        if re.match(r"^local function\s+\w+", line): count += 1; continue
-        match = re.match(r"^local\s+(.+?)(?:\s*=|$)", line)
-        if match: count += sum(bool(re.fullmatch(r"[A-Za-z_]\w*", item.strip())) for item in match.group(1).split(","))
-    assert count <= 180
 
-def test_standard_keeps_favourite_editor_visible_and_hides_engineering_fields():
-    lua = (ROOT / "control4" / "driver.lua").read_text()
-    visibility = lua.split("function DPSBridgeRuntime.configure_composer_property_visibility()", 1)[1].split("function OnDriverInit", 1)[0]
-    advanced = visibility.split("local advanced_only", 1)[1]
-    for name in ("Diagnostic Source", "Graph Nodes", "AV Graph Edges", "Topology Routes", "Active SSE Clients"):
-        assert f'"{name}"' in advanced
-    for name in ("Favourite Selection", "Favourite Name", "Favourite Provider", "Favourite Provider ID"):
-        assert f'"{name}"' not in advanced

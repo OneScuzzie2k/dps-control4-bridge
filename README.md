@@ -1,29 +1,21 @@
-# DP-Solutions Control4 Bridge 0.8.31
+# DP-Solutions Control4 Bridge
 
-A local, bearer-authenticated whole-home Control4 bridge for Home Assistant. One DriverWorks instance exposes multiple rooms over HTTP/SSE; Home Assistant represents the bridge as a hub with one child device per enabled room.
+Home Assistant integration and room card for the licensed DP-Solutions Control4 driver. HA and card version: 0.10.0. The protected driver is maintained privately and supplied separately by DP-Solutions.
 
-Current versions are Control4 v0.8.31 / XML build 43, Home Assistant v0.9.6, and room card v0.9.8. Control4 provides additive bulk room exposure, while HA creates newly exposed room entities without a manual re-add. The card editor can independently hide rooms from a particular card's dropdown without changing Control4 exposure, HA entities, or source visibility.
+The bridge discovers AV rooms and their routed sources from Control4. Audio-only rooms show Listen; video-only rooms show Watch; rooms with both offer both. HA exposes room power, volume, mute, available sources and the transport or remote commands supported by the source driver. Sources appear in rooms that can route them; physical installation location alone does not determine availability.
 
-Artifacts:
+## Installation
 
-- `control4/dps_control4_bridge.c4z`
-- `dist/dps_control4.zip`
-- `dist/dps-control4-room-card.js`
-- `dist/dps-control4-room-card.zip`
+Install the supplied protected Control4 driver first. Add `https://github.com/OneScuzzie2k/dps-control4-bridge` as a custom Integration repository in HACS/Marketplace, install it and restart HA. Keep an existing integration entry to preserve entities and settings.
 
-TuneIn favourites remain deliberately routed through the project’s Composer **Favourite Requested** programming. Public DriverWorks media-database calls are diagnostic only: the SDK does not document a provider-independent command for starting TuneIn’s private favourite identifier.
+HA displays a controller request code. Send it to DP-Solutions, then paste the supplied licence into HA. Licences are signed privately and bound to the controller MAC address. HA cannot issue licences. The controller validates the licence before serving AV data or accepting AV commands.
 
-```powershell
-pytest -q
-python scripts/build.py
-```
+The bundled room card is served at `/dps_control4/room-card.js`. Register that URL as a JavaScript module in dashboard Resources, replacing the older resource for this card. Add `custom:dps-control4-room-card` and choose a room in its editor.
 
-Building does not deploy anything. See `docs/SETUP.md`, `docs/MIGRATION.md`, `docs/API.md`, and `docs/CONTROL4_SDK_FINDINGS.md`.
-
-## Install with HACS
-
-Add `https://github.com/OneScuzzie2k/dps-control4-bridge` as a custom **Integration** repository in HACS, download it, and restart Home Assistant. Configure the existing DP-Solutions Control4 entry; do not create a duplicate. The Control4 driver and dashboard card are separate downloads listed above.
+See [setup](docs/SETUP.md) and [migration](docs/MIGRATION.md). Some functions require Composer programming or an optional HA companion integration; unsupported commands are not inferred.
 
 ## Development
 
-Use Python 3.13 and Node.js. Install test dependencies with `python -m pip install -r requirements-dev.txt`, then run `python -m pytest -q` and `python scripts/build.py`. Source for the integration is in `custom_components/dps_control4`.
+Use Python 3.13 and Node.js. Install `requirements-dev.txt`, run `python scripts/build.py`, then `python -m pytest -q`. The public build produces HA/card archives in `dist`; it does not build or deploy the private driver. Never commit controller credentials, customer licence records or issuer private keys.
+
+Older unrestricted driver releases remain in Git history. Licensing a new version cannot revoke previously distributed software or guarantee resistance to a determined controller owner.

@@ -4,15 +4,30 @@
       "user": {
         "title": "Connect to the Control4 bridge",
         "description": "Enter the local bridge address and token from Composer Pro.",
-        "data": {"host": "Control4 Bridge IP", "port": "Port", "token": "API token"}
+        "data": {
+          "host": "Control4 Bridge IP",
+          "port": "Port",
+          "token": "API token"
+        }
+      },
+      "license": {
+        "title": "Activate your Control4 licence",
+        "description": "Status: {status}\n\nSend this request to DP-Solutions to obtain a licence for this controller:\n\n{request_code}\n\nPaste the licence supplied by DP-Solutions below. A licence for a different controller will not work.",
+        "data": {
+          "license_key": "Licence key"
+        }
       }
     },
     "error": {
       "cannot_connect": "Unable to connect to the bridge",
       "invalid_auth": "Invalid API token",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "invalid_license": "The licence is invalid or belongs to a different controller.",
+      "driver_upgrade_required": "Install the licensed Control4 driver (requires controller OS 3.4.1 or later), then try again."
     },
-    "abort": {"already_configured": "This bridge is already configured"}
+    "abort": {
+      "already_configured": "This bridge is already configured"
+    }
   },
   "options": {
     "step": {
@@ -24,33 +39,45 @@
           "source_mapping": "Source Mapping",
           "tunein_favourites": "TuneIn Favourites",
           "refresh_control4": "Refresh Control4",
-          "diagnostics": "Diagnostics"
+          "diagnostics": "Diagnostics",
+          "license": "Licence"
         }
       },
       "rooms": {
         "title": "Rooms",
         "description": "Choose which discovered Control4 rooms are represented in Home Assistant. Settings for disabled rooms are retained.",
-        "data": {"enabled_rooms": "Enabled rooms"}
+        "data": {
+          "enabled_rooms": "Enabled rooms"
+        }
       },
       "source_mapping": {
         "title": "Source Mapping",
         "description": "Configure all {sources} unique Watch and Listen sources on one page. Each row shows its friendly name, proxy ID, kind, rooms, mapped HA device and adapter, with a separate visibility switch for every room assignment. Visibility changes only user pickers and the room card; complete inventory remains available in diagnostics.",
-        "data": {"auto_match": "Auto Match unmapped sources", "visibility_action": "Visibility action"}
+        "data": {
+          "auto_match": "Auto Match unmapped sources",
+          "visibility_action": "Visibility action"
+        }
       },
       "room": {
         "title": "Choose room",
         "description": "Choose the Control4 room to manage.",
-        "data": {"room": "Control4 room"}
+        "data": {
+          "room": "Control4 room"
+        }
       },
       "source": {
         "title": "Choose source",
         "description": "Choose a source in {room}. Technical proxy IDs stay hidden here.",
-        "data": {"source": "Control4 source"}
+        "data": {
+          "source": "Control4 source"
+        }
       },
       "kind": {
         "title": "Source type",
         "description": "Choose the source type for {room}.",
-        "data": {"kind": "Watch or Listen"}
+        "data": {
+          "kind": "Watch or Listen"
+        }
       },
       "edit_source": {
         "title": "Configure {source}",
@@ -64,35 +91,61 @@
       "save": {
         "title": "Save source mappings",
         "description": "Save the {source} settings for {room}?",
-        "data": {"confirm": "Save changes"}
+        "data": {
+          "confirm": "Save changes"
+        }
       },
       "refresh_control4": {
         "title": "Refresh Control4 sources",
         "description": "Re-enumerate rooms and documented Control4 AV bindings. Existing room choices, aliases, visibility, companion mappings, favourites, and learned fallbacks are retained.",
-        "data": {"confirm": "Refresh now"}
+        "data": {
+          "confirm": "Refresh now"
+        }
       },
       "tunein_favourites": {
         "title": "TuneIn Favourites",
         "description": "Choose a room to inspect its configured TuneIn My Favourites.",
-        "data": {"room": "Control4 room"}
+        "data": {
+          "room": "Control4 room"
+        }
       },
       "tunein_list": {
         "title": "TuneIn My Favourites — {room}",
         "description": "Configured favourites: {favourites}. These use the Composer Favourite Requested mapping; generic Digital Media selection is not treated as TuneIn playback.",
-        "data": {"done": "Close"}
+        "data": {
+          "done": "Close"
+        }
       },
       "diagnostics": {
         "title": "Source diagnostics",
         "description": "Rooms: {rooms}\nUnique physical Watch sources: {physical_watch}\nUnique physical Listen sources: {physical_listen}\nRoom/Watch assignments: {watch}\nRoom/Listen assignments: {listen}\nCompanion mappings: {mappings}\nDisplay aliases: {aliases}\nVisibility overrides: {visibility}",
-        "data": {"done": "Close", "source": "Inspect source association"}
+        "data": {
+          "done": "Close",
+          "source": "Inspect source association"
+        }
       },
       "diagnostic_source": {
         "title": "{source}",
         "description": "Classification: {classification}\nRooms: {rooms}\nRoute status: {routes}\nProvenance: {provenance}",
-        "data": {"done": "Close"}
+        "data": {
+          "done": "Close"
+        }
+      },
+      "license": {
+        "title": "Activate your Control4 licence",
+        "description": "Status: {status}\n\nSend this request to DP-Solutions to obtain a licence for this controller:\n\n{request_code}\n\nPaste the licence supplied by DP-Solutions below. A licence for a different controller will not work.",
+        "data": {
+          "license_key": "Licence key"
+        }
       }
     },
-    "error": {"refresh_failed": "The Control4 source refresh failed; check the driver diagnostics in Composer."},
+    "error": {
+      "refresh_failed": "The Control4 source refresh failed; check the driver diagnostics in Composer.",
+      "invalid_license": "The licence is invalid or belongs to a different controller.",
+      "driver_upgrade_required": "Install the licensed Control4 driver (requires controller OS 3.4.1 or later), then try again.",
+      "cannot_connect": "Unable to connect to the bridge",
+      "invalid_auth": "Invalid API token"
+    },
     "abort": {
       "no_rooms": "No exposed Control4 rooms are currently available",
       "no_sources": "This room has no resolved Control4 sources",
@@ -102,20 +155,61 @@
   },
   "entity": {
     "select": {
-      "watch": {"name": "Watch source"},
-      "listen": {"name": "Listen source"},
-      "favourite": {"name": "Radio favourite"}
+      "watch": {
+        "name": "Watch source"
+      },
+      "listen": {
+        "name": "Listen source"
+      },
+      "favourite": {
+        "name": "Radio favourite"
+      }
     },
     "button": {
-      "room_off": {"name": "Room off"},
-      "channel_up": {"name": "Channel up"}, "channel_down": {"name": "Channel down"},
-      "up": {"name": "Up"}, "down": {"name": "Down"}, "left": {"name": "Left"},
-      "right": {"name": "Right"}, "select": {"name": "OK"}, "back": {"name": "Back"},
-      "menu": {"name": "Menu"}
+      "room_off": {
+        "name": "Room off"
+      },
+      "channel_up": {
+        "name": "Channel up"
+      },
+      "channel_down": {
+        "name": "Channel down"
+      },
+      "up": {
+        "name": "Up"
+      },
+      "down": {
+        "name": "Down"
+      },
+      "left": {
+        "name": "Left"
+      },
+      "right": {
+        "name": "Right"
+      },
+      "select": {
+        "name": "OK"
+      },
+      "back": {
+        "name": "Back"
+      },
+      "menu": {
+        "name": "Menu"
+      }
     },
     "sensor": {
-      "media_title": {"name": "Media title"}, "media_artist": {"name": "Artist or station"},
-      "media_album": {"name": "Album or location"}, "artwork_url": {"name": "Artwork URL"}
+      "media_title": {
+        "name": "Media title"
+      },
+      "media_artist": {
+        "name": "Artist or station"
+      },
+      "media_album": {
+        "name": "Album or location"
+      },
+      "artwork_url": {
+        "name": "Artwork URL"
+      }
     }
   }
 }

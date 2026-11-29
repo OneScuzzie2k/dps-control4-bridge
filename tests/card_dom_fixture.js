@@ -23,7 +23,7 @@ global.localStorage={getItem:key=>storedRooms.get(key)||null,setItem:(key,value)
 require("../frontend/dps-control4-room-card.js");
 const Card = registry.get("dps-control4-room-card");
 const watchSources = [
-  {device_id:2579,name:"Apple TV",classification:"physical_source"},
+  {device_id:2579,name:"Apple TV",driver:"apple_tv.c4z",classification:"physical_source"},
   {device_id:2393,name:"Sky Q",classification:"physical_source"},
   {device_id:1489,name:"Sky Q 4K UHD",classification:"physical_source"},
   {device_id:2659,name:"Sony Playstation 5",classification:"physical_source"},
@@ -79,8 +79,8 @@ assert(sky.includes('data-source-id="2393"'));
 assert(sky.includes('data-command="up"')&&sky.includes('data-command="channel_up"'),"native Control4 remote pad missing");
 assert(sky.includes('source-chip active')&&sky.includes("Sky Q"),"active native source not highlighted");
 
-const unavailable=render("off",{watch_sources:[]});
-assert(unavailable.includes("No watch sources available"),"empty inventory diagnostic missing");
+const unavailable=render("off",{watch_sources:[],listen_sources:[]});
+assert(unavailable.includes("No AV sources discovered for this room. Refresh AV rooms in Control4."),"empty inventory diagnostic missing");
 const missing=render("on",{active_source_name:"Apple TV",active_source_kind:"watch",active_source_id:2579,resolved_control_adapter:"none",available_controls:[]});
 assert(missing.includes("Remote mapping unavailable"),"missing mapping warning must be visible");
 const xbox=render("on",{active_source_name:"Xbox Series X",active_source_kind:"watch",active_source_id:2186,resolved_control_adapter:"none",available_controls:[]});
@@ -228,3 +228,14 @@ assert.strictEqual(hiddenAll._rootBuildCount,visibilityRootBuilds,"room visibili
 assert.deepStrictEqual(hiddenAll.selectableRooms().map(room=>room.entity_id),["media_player.garage","media_player.lounge"],"show-all configuration did not restore rooms");
 
 console.log("DOM fixtures: room-off=5 watch sources, listen=16 sources, hidden picker source=PASS, hidden active source=PASS, Apple TV remote=PASS, Sky remote=PASS, responsive Sections grid=PASS, mapping warning=PASS, mobile-20-updates=PASS, root-preserved=PASS, tab-preserved=PASS, live-fields=PASS, multi-room-discovery=PASS, room-switch=PASS, persistence=PASS, fixed-room=PASS, room-visibility=PASS, hidden-default=PASS, zero-room-fallback=PASS");
+
+const audioOnly=render("off",{watch_sources:[],listen_sources:[listenSources[0]]});
+assert(audioOnly.includes('data-source-kind="listen"'),"audio-only room must start in Listen while off");
+assert(!audioOnly.includes('data-tab="watch"'),"audio-only room must not offer Watch");
+assert(!audioOnly.includes('data-source-kind="watch"'),"audio-only room must not render video sources");
+const staleAudioTab=render("on",{watch_sources:[],listen_sources:[listenSources[0]],active_source_kind:"watch"},"watch");
+assert(staleAudioTab.includes('data-source-kind="listen"'),"stale Watch tab must fall back to Listen");
+const videoOnly=render("off",{watch_sources:watchSources,listen_sources:[]});
+assert(!videoOnly.includes('data-tab="listen"'),"video-only room must not offer Listen");
+const noAV=render("off",{watch_sources:[],listen_sources:[]});
+assert(noAV.includes('No AV sources discovered'),"no-source room needs an honest discovery message");

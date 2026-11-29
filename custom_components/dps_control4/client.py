@@ -26,6 +26,14 @@ class Control4BridgeConnectionError(Control4BridgeError):
     """The bridge could not be reached."""
 
 
+class Control4BridgeLicenseError(Control4BridgeError):
+    """A controller-bound licence is required or was rejected."""
+
+
+class Control4BridgeUpgradeRequired(Control4BridgeError):
+    """The controller driver does not support licence activation."""
+
+
 EventCallback = Callable[[dict[str, Any]], Awaitable[None] | None]
 
 
@@ -53,6 +61,10 @@ class Control4BridgeClient:
             ) as response:
                 if response.status in (401, 403):
                     raise Control4BridgeAuthError("Invalid API token")
+                if response.status == 402:
+                    raise Control4BridgeLicenseError("A valid controller licence is required")
+                if response.status == 404 and path == "/license":
+                    raise Control4BridgeUpgradeRequired("Install the licensed Control4 driver")
                 response.raise_for_status()
                 return await response.json(content_type=None)
         except Control4BridgeAuthError:
@@ -63,6 +75,20 @@ class Control4BridgeClient:
     async def get_rooms(self) -> list[dict[str, Any]]:
         data = await self._request("GET", "/rooms")
         return data.get("rooms", [])
+
+    async def get_license(self) -> dict[str, Any]:
+        """Read activation status and a request derived by the controller itself."""
+        return await self._request("GET", "/license")
+
+    async def activate_license(self, license_key: str) -> dict[str, Any]:
+        """Let the controller verify the issuer's signature and hardware binding."""
+        return await self._request("POST", "/license", {"license_key": license_key.strip()})
+
+    async def require_license(self) -> dict[str, Any]:
+        status = await self.get_license()
+        if status.get("valid") is not True:
+            raise Control4BridgeLicenseError("A valid controller licence is required")
+        return status
 
     async def get_system_rooms(self) -> list[dict[str, Any]]:
         """Return every Control4 room inventoried by the whole-home driver scan."""

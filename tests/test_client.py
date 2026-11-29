@@ -139,3 +139,37 @@ def test_feedback_path_contains_no_command_call() -> None:
     event_handler = coordinator.split("def _event_received", 1)[1].split("async def async_shutdown", 1)[0]
     assert ".command(" not in event_handler
     assert "async_set_updated_data" in event_handler
+
+
+def test_missing_license_is_not_reported_as_auth_or_network_error() -> None:
+    import pytest
+    client = Control4BridgeClient(FakeSession(FakeResponse(402, {})), "192.0.2.1", 8240, "test")
+    with pytest.raises(CLIENT_MODULE.Control4BridgeLicenseError):
+        asyncio.run(client.get_rooms())
+
+
+def test_old_driver_requires_upgrade_instead_of_bypassing_activation() -> None:
+    import pytest
+    client = Control4BridgeClient(FakeSession(FakeResponse(404, {})), "192.0.2.1", 8240, "test")
+    with pytest.raises(CLIENT_MODULE.Control4BridgeUpgradeRequired):
+        asyncio.run(client.require_license())
+
+
+def test_license_gate_requires_boolean_true() -> None:
+    import pytest
+    for value in (False, None, "true", 1):
+        client = Control4BridgeClient(FakeSession(FakeResponse(200, {"valid": value})), "192.0.2.1", 8240, "test")
+        with pytest.raises(CLIENT_MODULE.Control4BridgeLicenseError):
+            asyncio.run(client.require_license())
+    client = Control4BridgeClient(FakeSession(FakeResponse(200, {"valid": True})), "192.0.2.1", 8240, "test")
+    assert asyncio.run(client.require_license())["valid"] is True
+
+
+def test_activation_posts_only_key_to_authenticated_controller() -> None:
+    session = FakeSession(FakeResponse(200, {"valid": True}))
+    client = Control4BridgeClient(session, "192.0.2.1", 8240, "test")
+    asyncio.run(client.activate_license("  issued-key  "))
+    method, url, kwargs = session.calls[0]
+    assert (method, url) == ("POST", "http://192.0.2.1:8240/api/license")
+    assert kwargs["json"] == {"license_key": "issued-key"}
+    assert kwargs["headers"]["Authorization"] == "Bearer test"

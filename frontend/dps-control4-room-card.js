@@ -1,4 +1,4 @@
-// DP-Solutions Control4 Room Card v0.9.8
+// DP-Solutions Control4 Room Card v0.10.0
 function dpsEsc(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char]));}
 function dpsRegistryValue(collection,key){if(!collection)return null;if(typeof collection.get==="function")return collection.get(key)||null;if(Array.isArray(collection))return collection.find(item=>item?.entity_id===key||item?.id===key)||null;return collection[key]||null;}
 function dpsConfigEntryIds(hass,entityId){
@@ -97,7 +97,11 @@ class DPSControl4RoomCard extends HTMLElement {
   storageKey(){return`dps-control4-room-card:selected-room:${this.config.entity}`;}
   savedRoom(){try{return globalThis.localStorage?.getItem(this.storageKey())||"";}catch(_error){return"";}}
   saveRoom(entityId){try{globalThis.localStorage?.setItem(this.storageKey(),entityId);}catch(_error){}}
-  preferredTab(state){const kind=String(state?.attributes?.active_source_kind||state?.attributes?.selected_source_kind||"");return state?.state!=="off"&&(kind==="watch"||kind==="listen")?kind:"watch";}
+  availableKinds(attributes){
+    const capabilities=attributes?.av_capabilities;
+    return ["watch","listen"].filter(kind=>capabilities&&typeof capabilities[kind]==="boolean"?capabilities[kind]:this.inventory(attributes||{},kind).length>0);
+  }
+  preferredTab(state){const a=state?.attributes||{};const kinds=this.availableKinds(a);const kind=String(a.active_source_kind||a.selected_source_kind||"");return state?.state!=="off"&&kinds.includes(kind)?kind:(kinds[0]||"");}
   resolveRuntimeEntity(){
     if(!this.config||!this._hass)return;
     const rooms=this.selectableRooms();
@@ -146,7 +150,7 @@ class DPSControl4RoomCard extends HTMLElement {
   relevantStateSignature(state){
     if(!state)return "unavailable";
     const a=state.attributes||{};
-    const keys=["friendly_name","watch_sources","listen_sources","sources","source_inventory","active_source_id","selected_device_id","active_source_kind","selected_source_kind","selected_favourite","station_name","active_source_name","source","source_driver","available_controls","mapped_remote_entity","mapped_media_player","resolved_control_adapter","control_capability_reason","media_channel","media_title","media_series_title","media_season","media_episode","media_artist","media_album_name","media_album","media_app","companion_source","media_image_url","entity_picture","playback_state","companion_playback_state","favourites","volume_level","is_volume_muted","source_mapping_key"];
+    const keys=["friendly_name","av_capabilities","watch_sources","listen_sources","sources","source_inventory","active_source_id","selected_device_id","active_source_kind","selected_source_kind","selected_favourite","station_name","active_source_name","source","source_driver","available_controls","mapped_remote_entity","mapped_media_player","resolved_control_adapter","control_capability_reason","media_channel","media_title","media_series_title","media_season","media_episode","media_artist","media_album_name","media_album","media_app","companion_source","media_image_url","entity_picture","playback_state","companion_playback_state","favourites","volume_level","is_volume_muted","source_mapping_key"];
     const relevant={state:state.state,attributes:{}};
     keys.forEach(key=>{if(Object.prototype.hasOwnProperty.call(a,key))relevant.attributes[key]=a[key];});
     return JSON.stringify(relevant);
@@ -250,7 +254,10 @@ class DPSControl4RoomCard extends HTMLElement {
     const activeId=String(a.active_source_id??a.selected_device_id??"");
     const activeSource=this.activeSource(a,allWatch,allListen);
     const activeName=this.activeName(a,activeSource);
-    const visibleKind=this._tab||((activeKind==="listen"||activeKind==="watch")?activeKind:"watch");
+    const availableKinds=this.availableKinds(a);
+    const visibleKind=availableKinds.includes(this._tab)?this._tab:(availableKinds.includes(activeKind)?activeKind:(availableKinds[0]||""));
+    this._tab=visibleKind;
+    const sourceTabs=availableKinds.length>1?`<nav class="source-tabs" aria-label="Source type">${availableKinds.map(kind=>`<button class="source-tab ${visibleKind===kind?"active":""}" data-key="tab:${kind}" data-tab="${kind}" aria-pressed="${visibleKind===kind}">${kind.toUpperCase()} <span class="tab-count">${(kind==="watch"?watch:listen).length}</span></button>`).join("")}</nav>`:"";
     const visibleSources=visibleKind==="listen"?listen:watch;
     const controls=new Set(Array.isArray(a.available_controls)?a.available_controls:[]);
     const favourites=Array.isArray(a.favourites)?a.favourites:[];
@@ -259,7 +266,7 @@ class DPSControl4RoomCard extends HTMLElement {
     const remoteAdapter=a.resolved_control_adapter==="home_assistant_remote";
     const nativeAdapter=a.resolved_control_adapter==="control4_native";
     const activeDriver=String(activeSource?.driver||a.source_driver||"").toLowerCase();
-    const remoteMappingExpected=activeKind==="watch"&&(activeId==="2579"||activeDriver.includes("appletv"));
+    const remoteMappingExpected=activeKind==="watch"&&activeDriver.replace(/[^a-z0-9]/g,"").includes("appletv");
     const hasNavigation=["up","down","left","right","select"].some(command=>controls.has(command));
     const mediaValues=[["Channel / station",a.media_channel||a.station_name],["Programme / title",a.media_title],["Series",a.media_series_title],["Episode",[a.media_season&&`Season ${a.media_season}`,a.media_episode].filter(Boolean).join(" · ")],["Artist",a.media_artist],["Album",a.media_album_name||a.media_album],["App",a.media_app||a.companion_source]].map(([label,value])=>[label,this.clean(value)]).filter(([,value])=>value&&value!==activeName);
     const image=this.clean(a.media_image_url||a.entity_picture);
@@ -276,7 +283,7 @@ class DPSControl4RoomCard extends HTMLElement {
       @container (max-width:760px){ha-card{padding:17px;border-radius:20px}.lower-grid{grid-template-columns:1fr}.source-grid,.source-grid.listen{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.secondary-column{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.footer{grid-template-columns:auto minmax(80px,1fr) auto auto}}
       @container (max-width:440px){ha-card{padding:13px;border-radius:17px}.card-header{align-items:flex-end;flex-wrap:wrap}.room-heading{flex-basis:calc(100% - 60px)}.room-picker{max-width:none}.room-selector{min-height:48px;font-size:1rem}.source-section{padding:10px}.source-grid,.source-grid.listen{grid-template-columns:repeat(2,minmax(0,1fr))}.source-chip{padding:9px 10px}.source-tab{padding:9px 8px}.media-hero{grid-template-columns:${image?"78px minmax(0,1fr)":"minmax(0,1fr)"};padding:13px}.artwork{width:78px;height:78px}.metadata-row{grid-template-columns:1fr;gap:2px}.remote-title{display:block}.remote-title small{display:block;margin-top:4px}.dpad{width:180px;height:180px}.dpad .up,.dpad .down,.dpad .select{left:61px}.dpad .left,.dpad .right,.dpad .select{top:61px}.dpad .down{top:auto}.secondary-column{grid-template-columns:1fr}.footer{padding:10px;gap:7px}.volume-value{display:none}}
       @media(max-width:760px){.lower-grid{grid-template-columns:1fr}}
-    </style><ha-card><header class="card-header"><div class="room-heading">${roomSelector}<div class="room-status">${status}</div></div><button class="header-power" data-key="room-power" aria-label="Room off" title="Room off"><ha-icon icon="mdi:power"></ha-icon></button></header><section class="source-deck"><nav class="source-tabs" aria-label="Source type"><button class="source-tab ${visibleKind==="watch"?"active":""}" data-key="tab:watch" data-tab="watch" aria-pressed="${visibleKind==="watch"}">WATCH <span class="tab-count">${watch.length}</span></button><button class="source-tab ${visibleKind==="listen"?"active":""}" data-key="tab:listen" data-tab="listen" aria-pressed="${visibleKind==="listen"}">LISTEN <span class="tab-count">${listen.length}</span></button></nav>${this.sourceSection(visibleKind.toUpperCase(),visibleKind,visibleSources,activeId,activeKind)}</section><div class="lower-grid"><div class="primary-column"><section class="media-panel"><div class="media-hero">${image?`<img class="artwork" src="${this.esc(image)}" alt="">`:""}<div class="media-copy"><div class="eyebrow">${powered?"NOW PLAYING":"ROOM OFF"}</div><div class="active-source">${powered?this.esc(activeName):"Ready to play"}</div><div class="playback">${powered?this.esc(playback):"Select any source to start"}</div></div></div>${powered?`<div class="metadata">${metadata}</div>`:""}</section>${powered?dpad:""}</div><aside class="secondary-column">${favouritePanel}${mappingPanel}</aside></div><footer class="footer"><ha-icon icon="mdi:volume-low"></ha-icon><input type="range" min="0" max="100" value="${Math.round((a.volume_level??0)*100)}" aria-label="Volume"><span class="volume-value">${Math.round((a.volume_level??0)*100)}%</span><button class="footer-button mute" data-key="mute" aria-label="Mute" title="Mute"><ha-icon icon="${a.is_volume_muted?"mdi:volume-off":"mdi:volume-high"}"></ha-icon></button></footer><div class="mapping-data" hidden data-mapping-key="${this.esc(a.source_mapping_key||"")}" data-media-player="${this.esc(mappedMedia)}" data-remote="${this.esc(mappedRemote)}" data-controls="${this.esc([...controls].join(","))}"></div></ha-card>`);
+    </style><ha-card><header class="card-header"><div class="room-heading">${roomSelector}<div class="room-status">${status}</div></div><button class="header-power" data-key="room-power" aria-label="Room off" title="Room off"><ha-icon icon="mdi:power"></ha-icon></button></header><section class="source-deck">${sourceTabs}${visibleKind?this.sourceSection(visibleKind.toUpperCase(),visibleKind,visibleSources,activeId,activeKind):'<div class="empty-inventory">No AV sources discovered for this room. Refresh AV rooms in Control4.</div>'}</section><div class="lower-grid"><div class="primary-column"><section class="media-panel"><div class="media-hero">${image?`<img class="artwork" src="${this.esc(image)}" alt="">`:""}<div class="media-copy"><div class="eyebrow">${powered?"NOW PLAYING":"ROOM OFF"}</div><div class="active-source">${powered?this.esc(activeName):"Ready to play"}</div><div class="playback">${powered?this.esc(playback):"Select any source to start"}</div></div></div>${powered?`<div class="metadata">${metadata}</div>`:""}</section>${powered?dpad:""}</div><aside class="secondary-column">${favouritePanel}${mappingPanel}</aside></div><footer class="footer"><ha-icon icon="mdi:volume-low"></ha-icon><input type="range" min="0" max="100" value="${Math.round((a.volume_level??0)*100)}" aria-label="Volume"><span class="volume-value">${Math.round((a.volume_level??0)*100)}%</span><button class="footer-button mute" data-key="mute" aria-label="Mute" title="Mute"><ha-icon icon="${a.is_volume_muted?"mdi:volume-off":"mdi:volume-high"}"></ha-icon></button></footer><div class="mapping-data" hidden data-mapping-key="${this.esc(a.source_mapping_key||"")}" data-media-player="${this.esc(mappedMedia)}" data-remote="${this.esc(mappedRemote)}" data-controls="${this.esc([...controls].join(","))}"></div></ha-card>`);
   }
 }
 customElements.define("dps-control4-room-card-editor",DPSControl4RoomCardEditor);
