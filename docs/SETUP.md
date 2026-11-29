@@ -1,4 +1,4 @@
-# Setup for HA/card 0.11.1
+# Setup for HA/card 0.12.0
 
 1. Update the existing bridge instance in Composer with the protected driver supplied by DP-Solutions. Preserve the instance to retain programming and settings. Confirm the listener is running before updating HA.
 2. Install the public HA integration from `OneScuzzie2k/dps-control4-bridge` using HACS/Marketplace and restart HA.
@@ -8,6 +8,10 @@
 6. Register `/dps_control4/room-card.js` as a dashboard JavaScript module, replacing the previous resource registration for this card. Select `custom:dps-control4-room-card` in the card editor.
 
 Audio-only rooms display Listen without a Watch tab. Video-only rooms display Watch. Rooms with both expose both choices. Transport and remote controls come from reported source capabilities or a configured HA companion. This does not add commands the source driver cannot perform.
+
+With protected driver 0.11.0 or newer, native Control4 Digital Audio rooms also expose audio groups. Under Listen, start music in one room, choose another room in **Playing in**, and press **Add room**. An idle room can instead choose a playing room under **Join audio** and press **Join**. **Leave/Remove** stops audio in the selected room while the other members continue. Room volumes remain independent.
+
+HA also exposes the standard `media_player.join` action: target the room whose audio should continue and supply the additional rooms as `group_members`. `media_player.unjoin` removes its target room. Membership comes from Control4 feedback. Grouping is available only for native Digital Audio sessions and rooms which Control4 reports can receive Digital Audio; selecting the same TuneIn favourite separately does not create a group. Rooms must belong to the same enabled bridge entry. The join/leave controls appear only under Listen.
 
 TuneIn favourites using `composer_fallback` still require the Favourite Requested event programmed in Composer for the requested room and station. A dispatch acknowledgement does not prove playback; verify room feedback. Keep the same driver instance during updates to retain programming.
 

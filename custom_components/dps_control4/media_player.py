@@ -8,6 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN
 from .coordinator import Control4Coordinator
@@ -80,6 +81,8 @@ class Control4RoomMediaPlayer(Control4RoomEntity, MediaPlayerEntity):
         )
         if self.source_list:
             features |= MediaPlayerEntityFeature.SELECT_SOURCE
+        if self.room.get("audio_session", {}).get("supported"):
+            features |= MediaPlayerEntityFeature.GROUPING
         commands = set(self.coordinator.available_controls(self.room_id))
         for command, feature in (
             ("play", MediaPlayerEntityFeature.PLAY), ("pause", MediaPlayerEntityFeature.PAUSE),
@@ -89,6 +92,42 @@ class Control4RoomMediaPlayer(Control4RoomEntity, MediaPlayerEntity):
             if command in commands:
                 features |= feature
         return features
+
+    def _group_entity(self, room_id: str) -> str | None:
+        """Resolve only media players belonging to this bridge entry."""
+        registry = er.async_get(self.hass)
+        entity_id = registry.async_get_entity_id("media_player", DOMAIN, f"{room_id}_media_player")
+        entry = registry.async_get(entity_id) if entity_id else None
+        return entity_id if entry and entry.config_entry_id == self.coordinator.entry_id else None
+
+    @property
+    def group_members(self) -> list[str]:
+        """Report real Digital Audio membership, with its owner first."""
+        return [entity_id for room_id in self.room.get("audio_session", {}).get("member_room_ids", [])
+                if (entity_id := self._group_entity(str(room_id)))]
+
+    async def async_join_players(self, group_members: list[str]) -> None:
+        """Add rooms to this room's existing Control4 audio stream."""
+        session = self.room.get("audio_session", {})
+        if not session.get("session_id"):
+            raise ValueError("Start audio in this room before adding other rooms")
+        choices = {self._group_entity(str(room_id)): str(room_id)
+                   for room_id in self.coordinator.room_ids}
+        targets = list(dict.fromkeys(group_members))
+        for entity_id in targets:
+            room_id = choices.get(entity_id)
+            if not room_id or not self.coordinator.room_state(room_id).get("audio_session", {}).get("supported"):
+                raise ValueError("Choose an enabled Digital Audio room from this Control4 bridge")
+        for entity_id in targets:
+            room_id = choices[entity_id]
+            if room_id != self.room_id:
+                await self.coordinator.client.command(room_id, "audio_join", source_room_id=self.room_id)
+        await self.coordinator.async_request_refresh()
+
+    async def async_unjoin_player(self) -> None:
+        """Stop audio in this room while other session members continue."""
+        await self.coordinator.client.command(self.room_id, "audio_leave")
+        await self.coordinator.async_request_refresh()
 
     @property
     def volume_level(self) -> float | None:
@@ -222,6 +261,7 @@ class Control4RoomMediaPlayer(Control4RoomEntity, MediaPlayerEntity):
             "listen_sources_hidden": source_counts["listen"]["hidden"],
             "listen_sources_mapped": source_counts["listen"]["mapped"],
             "favourites": self.room.get("favourites", []),
+            "audio_session": self.room.get("audio_session", {"supported": False}),
             "selected_favourite": self.room.get("selected_favourite"),
             "selected_source_kind": self.room.get("selected_source_kind"),
             "active_source_id": self.room.get("selected_device_id"),

@@ -1,4 +1,6 @@
-# Migration to 0.11.1
+# Migration to 0.12.0
+
+For audio groups, update the existing protected Control4 driver instance to 0.11.0 or newer, then update HA through HACS/Marketplace and restart HA. Refresh the dashboard to load the bundled card. Older drivers keep their existing room controls; audio grouping stays hidden until the bridge reports Digital Audio support. Grouping applies to native Digital Audio sessions, with Add room and Leave/Remove controls under Listen.
 
 Update the existing Control4 bridge instance with the protected driver and verify its listener before updating HA. The HA integration requires the new licence endpoint and will request reauthentication with older or unlicensed drivers.
 
