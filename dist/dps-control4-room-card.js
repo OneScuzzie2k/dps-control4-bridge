@@ -181,7 +181,7 @@ class DPSControl4RoomCard extends HTMLElement {
     const pad=`<div class="clickpad" aria-label="Navigation">${key("up","Up","mdi:chevron-up","up direction")}${key("left","Left","mdi:chevron-left","left direction")}${key("select","OK","","select")}${key("right","Right","mdi:chevron-right","right direction")}${key("down","Down","mdi:chevron-down","down direction")}</div>`;
     const shortcuts=profile==="sky"?`${key("guide","Guide","mdi:television-guide")}${key("home","Home","mdi:home-outline")}${key("recordings","Recordings","mdi:movie-open-outline")}${key("info","Info","mdi:information-outline")}`:"";
     const backActions=`${key(controls.has("back")?"back":"menu","Back","mdi:arrow-u-left-top")}${profile!=="sky"?key("home","Home","mdi:television"):key("exit","Exit","mdi:close")}`;
-    const transport=`${key("rewind",profile==="apple"?"Skip back":"Rewind",profile==="apple"?"mdi:replay-10":"mdi:rewind")}${controls.has("play_pause")?key("play_pause","Play / Pause","mdi:play-pause","primary-key"):`${key("play","Play","mdi:play","primary-key")}${key("pause","Pause","mdi:pause")}`}${key("fast_forward",profile==="apple"?"Skip forward":"Fast forward",profile==="apple"?"mdi:forward-10":"mdi:fast-forward")}`;
+    const transport=`${key("rewind",profile==="apple"?"Skip back":"Rewind","mdi:rewind")}${controls.has("play_pause")?key("play_pause","Play / Pause","mdi:play-pause","primary-key"):`${key("play","Play","mdi:play","primary-key")}${key("pause","Pause","mdi:pause")}`}${key("fast_forward",profile==="apple"?"Skip forward":"Fast forward","mdi:fast-forward")}`;
     const secondary=`${key("stop","Stop","mdi:stop")}${key("record","Record","mdi:record","record-key")}${key("previous","Previous","mdi:skip-previous")}${key("next","Next","mdi:skip-next")}`;
     const channels=controls.has("channel_up")||controls.has("channel_down")?`<div class="channel-rocker">${key("channel_down","Channel down","mdi:minus")}<span>CH</span>${key("channel_up","Channel up","mdi:plus")}</div>`:"";
     const pages=controls.has("page_up")||controls.has("page_down")?`<div class="page-keys">${key("page_down","Page down","mdi:chevron-double-down")}${key("page_up","Page up","mdi:chevron-double-up")}</div>`:"";
@@ -344,3 +344,4 @@ customElements.define("dps-control4-room-card",DPSControl4RoomCard);
 window.customCards=window.customCards||[];
 window.customCards.push({type:"dps-control4-room-card",name:"DP-Solutions Control4 Room",description:"Responsive whole-room media control panel",version:"0.11.0"});
 if(typeof module!=="undefined")module.exports={DPSControl4RoomCard,DPSControl4RoomCardEditor};
+
