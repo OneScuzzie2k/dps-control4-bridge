@@ -118,6 +118,10 @@ class Control4RoomMediaPlayer(Control4RoomEntity, MediaPlayerEntity):
             room_id = choices.get(entity_id)
             if not room_id or not self.coordinator.room_state(room_id).get("audio_session", {}).get("supported"):
                 raise ValueError("Choose an enabled Digital Audio room from this Control4 bridge")
+            destination = self.coordinator.room_state(room_id).get("audio_session", {})
+            source_id = session.get("source_device_id")
+            if source_id is not None and "can_receive_source_ids" in destination and str(source_id) not in destination["can_receive_source_ids"]:
+                raise ValueError("This room has no Control4 audio route from the selected source")
         for entity_id in targets:
             room_id = choices[entity_id]
             if room_id != self.room_id:

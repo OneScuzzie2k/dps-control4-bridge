@@ -1,4 +1,4 @@
-// DP-Solutions Control4 Room Card v0.12.0
+// DP-Solutions Control4 Room Card v0.13.0
 function dpsEsc(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char]));}
 function dpsRegistryValue(collection,key){if(!collection)return null;if(typeof collection.get==="function")return collection.get(key)||null;if(Array.isArray(collection))return collection.find(item=>item?.entity_id===key||item?.id===key)||null;return collection[key]||null;}
 function dpsConfigEntryIds(hass,entityId){
@@ -127,7 +127,8 @@ class DPSControl4RoomCard extends HTMLElement {
     const memberIds=Array.isArray(session.member_room_ids)?session.member_room_ids:[];
     const members=new Set(memberIds.map(String));
     const active=!!session.session_id;
-    const choices=this.selectableRooms().filter(room=>room.entity_id!==this.currentEntity()&&room.attributes.audio_session?.supported&&(active?!members.has(String(room.attributes.control4_room_id)):!!room.attributes.audio_session.session_id));
+    const canReceive=(target,source)=>source.source_device_id==null||!Array.isArray(target.can_receive_source_ids)||target.can_receive_source_ids.includes(String(source.source_device_id));
+    const choices=this.selectableRooms().filter(room=>room.entity_id!==this.currentEntity()&&room.attributes.audio_session?.supported&&(active?(!members.has(String(room.attributes.control4_room_id))&&canReceive(room.attributes.audio_session,session)):(!!room.attributes.audio_session.session_id&&canReceive(session,room.attributes.audio_session))));
     const selected=choices.some(room=>room.entity_id===this._groupSelection)?this._groupSelection:choices[0]?.entity_id;
     const memberRows=active?memberIds.map(id=>{
       const member=rooms.find(room=>String(room.attributes.control4_room_id)===String(id));
@@ -371,5 +372,5 @@ class DPSControl4RoomCard extends HTMLElement {
 customElements.define("dps-control4-room-card-editor",DPSControl4RoomCardEditor);
 customElements.define("dps-control4-room-card",DPSControl4RoomCard);
 window.customCards=window.customCards||[];
-window.customCards.push({type:"dps-control4-room-card",name:"DP-Solutions Control4 Room",description:"Responsive whole-room media control panel",version:"0.12.0"});
+window.customCards.push({type:"dps-control4-room-card",name:"DP-Solutions Control4 Room",description:"Responsive whole-room media control panel",version:"0.13.0"});
 if(typeof module!=="undefined")module.exports={DPSControl4RoomCard,DPSControl4RoomCardEditor};

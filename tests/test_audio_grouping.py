@@ -58,3 +58,17 @@ def test_validate_entire_group_before_dispatch_and_require_existing_stream():
     with pytest.raises(ValueError):
         asyncio.run(current.async_join_players(['media_player.garden']))
     assert not calls
+
+
+def test_join_rejects_room_without_physical_source_route():
+    current, calls = player()
+    current.room['audio_session']['source_device_id'] = 500
+    current.coordinator.room_state = lambda room_id: {
+        'audio_session': {'supported': True, 'can_receive_source_ids': ['600']}}
+    with pytest.raises(ValueError):
+        asyncio.run(current.async_join_players(['media_player.garden']))
+    assert not calls
+    current.coordinator.room_state = lambda room_id: {
+        'audio_session': {'supported': True, 'can_receive_source_ids': ['500']}}
+    asyncio.run(current.async_join_players(['media_player.garden']))
+    assert calls == [('2', 'audio_join', {'source_room_id': '1'}), 'refresh']
