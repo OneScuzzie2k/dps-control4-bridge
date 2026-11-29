@@ -1,0 +1,14 @@
+{
+  "domain": "dps_control4",
+  "name": "DP-Solutions Control4",
+  "codeowners": [
+    "@OneScuzzie2k"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/OneScuzzie2k/dps-control4-bridge",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "requirements": [],
+  "version": "0.9.6",
+  "issue_tracker": "https://github.com/OneScuzzie2k/dps-control4-bridge/issues"
+}

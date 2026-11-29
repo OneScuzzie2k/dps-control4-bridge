@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+*.py[cod]
+/.tmp*/
+/tmp/
+/.env
+/.env.*
+!/.env.example
+/.venv/
+/.codex/
+/.agents/
+*.log

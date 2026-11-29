@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DP-Solutions Control4 Room Card v0.9.8 — Room visibility preview</title>
+  <style>
+    :root{--primary-color:#22a8df;--card-background-color:#fff;--ha-card-background:#fff;--primary-text-color:#17202a;--secondary-text-color:#64717e;--secondary-background-color:#eef2f5;--divider-color:#d8dfe5;--disabled-text-color:#9aa5ad;--warning-color:#ff9800;--error-color:#d84b42}
+    *{box-sizing:border-box}body{margin:0;padding:34px;background:#e8edf1;font-family:Inter,Segoe UI,sans-serif}.preview{width:min(1040px,100%);margin:auto}.fixture-label{margin:0 0 10px 8px;color:#64717e;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}ha-icon{display:inline-grid;place-items:center;width:24px;height:24px;font-size:0}ha-icon::after{content:"";width:9px;height:9px;border:2px solid currentColor;border-radius:3px;transform:rotate(45deg)}
+    @media(max-width:600px){body{padding:10px}}
+  </style>
+  <script src="../frontend/dps-control4-room-card.js"></script>
+</head>
+<body>
+  <main class="preview"><div class="fixture-label">Home Assistant Sections · Width 2 representative container: 1040 CSS px · card 12/12</div><dps-control4-room-card id="card"></dps-control4-room-card></main>
+  <script>
+    const watch=[
+      {device_id:2579,name:"Apple TV",classification:"physical_source"},
+      {device_id:2393,name:"Sky Q",classification:"physical_source"},
+      {device_id:1489,name:"Sky Q 4K UHD",classification:"physical_source"},
+      {device_id:2659,name:"Sony Playstation 5",classification:"physical_source"},
+      {device_id:2186,name:"Xbox Series X",classification:"physical_source"}
+    ];
+    const listen=["TuneIn","AirPlay","Spotify","Bluetooth","Amazon Music","Deezer","TIDAL","Network File Storage","My Music","My Favourites","USB Audio","Internet Radio","Chromecast","Sonos","CD","Phono"].map((name,index)=>({device_id:2200+index,name,classification:index===0?"media_service":"receiver_service"}));
+    const card=document.getElementById("card");
+    card.setConfig({entity:"media_player.garage_2"});
+    card.hass={states:{"media_player.garage_2":{entity_id:"media_player.garage_2",state:"on",attributes:{friendly_name:"Garage",control4_room_id:"1063",watch_sources:watch,listen_sources:listen,favourites:[{id:"s20277",name:"BBC Radio 1Xtra"},{id:"s77960",name:"KISS STORY"}],selected_source_kind:"watch",active_source_kind:"watch",active_source_id:2579,active_source_name:"Apple TV",media_title:"For All Mankind",media_series_title:"For All Mankind",media_season:4,media_episode:"Perestroika",media_app:"Apple TV+",playback_state:"playing",volume_level:.34,is_volume_muted:false,source_mapping_key:"watch:2579",mapped_ha_device_name:"Garage Apple TV",mapped_media_player:"media_player.garage_apple_tv",mapped_remote_entity:"remote.garage_apple_tv",resolved_control_adapter:"home_assistant_remote",control_capability_reason:"mapped Home Assistant remote",available_controls:["up","down","left","right","select","back","home","play_pause"]}}},callService(){}};
+  </script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<devicedata>
+  <copyright>Copyright 2026 DP-Solutions. All rights reserved.</copyright>
+  <creator>DP-Solutions</creator>
+  <manufacturer>DP-Solutions</manufacturer>
+  <name>DP-Solutions Control4 HA Bridge</name>
+  <model>DP-Solutions Control4 HA Bridge</model>
+  <created>09/10/2026 12:00</created>
+  <modified>09/11/2026 23:30</modified>
+  <version>43</version>
+  <control>lua_gen</control>
+  <driver>DriverWorks</driver>
+  <minimum_os_version>3.3.0</minimum_os_version>
+  <composer_categories><category>Others</category></composer_categories>
+  <config>
+    <script jit="1" file="driver.lua"/>
+    <documentation file="documentation.html"/>
+    <actions>
+      <action>
+        <name>Start Bridge</name><command>START_BRIDGE</command><sort_order>0</sort_order>
+      </action>
+      <action>
+        <name>Stop Bridge</name><command>STOP_BRIDGE</command><sort_order>1</sort_order>
+      </action>
+      <action>
+        <name>Test Listener</name><command>TEST_LISTENER</command><sort_order>2</sort_order>
+      </action>
+      <action>
+        <name>Dump Diagnostics</name><command>DUMP_DIAGNOSTICS</command><sort_order>3</sort_order>
+      </action>
+      <action>
+        <name>List Rooms</name><command>LIST_ROOMS</command><sort_order>4</sort_order>
+      </action>
+      <action>
+        <name>Refresh Source Topology</name><command>REFRESH_SOURCE_TOPOLOGY</command><sort_order>5</sort_order>
+      </action>
+      <action><name>Add Exposed Room</name><command>ADD_EXPOSED_ROOM</command><sort_order>6</sort_order></action>
+      <action><name>Remove Exposed Room</name><command>REMOVE_EXPOSED_ROOM</command><sort_order>7</sort_order></action>
+      <action><name>Expose All Rooms</name><command>EXPOSE_ALL_ROOMS</command><sort_order>8</sort_order></action>
+      <action><name>Expose Rooms With Media</name><command>EXPOSE_ROOMS_WITH_MEDIA</command><sort_order>9</sort_order></action>
+      <action><name>Remove All Exposed Rooms</name><command>REMOVE_ALL_EXPOSED_ROOMS</command><sort_order>10</sort_order></action>
+      <action><name>List Exposed Rooms</name><command>LIST_EXPOSED_ROOMS</command><sort_order>11</sort_order></action>
+      <action><name>Add Source Assignment</name><command>ADD_SOURCE_ASSIGNMENT</command><sort_order>12</sort_order></action>
+      <action><name>Remove Source Assignment</name><command>REMOVE_SOURCE_ASSIGNMENT</command><sort_order>13</sort_order></action>
+      <action><name>List Source Assignments</name><command>LIST_SOURCE_ASSIGNMENTS</command><sort_order>14</sort_order></action>
+      <action><name>Trace Source Decision</name><command>TRACE_SOURCE_DECISION</command><sort_order>15</sort_order></action>
+      <action><name>Forget Site Discovery State</name><command>FORGET_SITE_DISCOVERY_STATE</command><sort_order>16</sort_order></action>
+      <action><name>Add Favourite</name><command>ADD_FAVOURITE</command><sort_order>17</sort_order></action>
+      <action><name>Update Favourite</name><command>UPDATE_FAVOURITE</command><sort_order>18</sort_order></action>
+      <action><name>Remove Favourite</name><command>REMOVE_FAVOURITE</command><sort_order>19</sort_order></action>
+      <action><name>List Favourites</name><command>LIST_FAVOURITES</command><sort_order>20</sort_order></action>
+    </actions>
+    <properties>
+      <property>
+        <name>Bridge Enabled</name><type>LIST</type>
+        <items><item>On</item><item>Off</item></items><default>On</default><readonly>false</readonly>
+      </property>
+      <property>
+        <name>Listening Port</name><type>RANGED_INTEGER</type>
+        <minimum>1024</minimum><maximum>65535</maximum><default>8240</default><readonly>false</readonly>
+      </property>
+      <property>
+        <name>API Token</name><type>STRING</type><default></default><readonly>false</readonly>
+      </property>
+      <property>
+        <name>Allowed Client IPv4/CIDR</name><type>STRING</type><default></default><readonly>false</readonly>
+      </property>
+      <property>
+        <name>Bridged Room</name><type>DYNAMIC_LIST</type><readonly>false</readonly>
+        <description>Deprecated compatibility selector. It does not control exposure, sources or favourites.</description>
+      </property>
+      <property>
+        <name>Driver Version</name><type>STRING</type><default>0.8.31</default><readonly>true</readonly>
+      </property>
+      <property><name>Exposure Room</name><type>DYNAMIC_LIST</type><readonly>false</readonly><description>Select a discovered room, then use Add/Remove Exposed Room.</description></property>
+      <property><name>Room Exposure Removal Armed</name><type>LIST</type><items><item>No</item><item>Yes</item></items><default>No</default><readonly>false</readonly><description>Must be Yes before Remove All Exposed Rooms or the legacy Clear action will run. Automatically returns to No.</description></property>
+      <property><name>Assignment Room</name><type>DYNAMIC_LIST</type><readonly>false</readonly><description>Select a discovered room for a manual source assignment.</description></property>
+      <property><name>Assignment Source</name><type>DYNAMIC_LIST</type><readonly>false</readonly><description>Select a known real Control4 source, then add or remove its room assignment.</description></property>
+      <property><name>Assignment Kind</name><type>LIST</type><items><item>watch</item><item>listen</item></items><default>watch</default><readonly>false</readonly></property>
+      <property>
+        <name>Room Exposure</name><type>LIST</type>
+        <items><item>Selected rooms</item><item>All discovered rooms</item></items><default>Selected rooms</default><readonly>false</readonly>
+        <description>Deprecated. Use Exposure Room and the exposed-room Actions.</description>
+      </property>
+      <property>
+        <name>Additional Room IDs</name><type>STRING</type><default></default><readonly>false</readonly>
+        <description>Deprecated. Use Exposure Room and the exposed-room Actions.</description>
+      </property>
+      <property>
+        <name>Room Source IDs</name><type>STRING</type><default></default><readonly>false</readonly>
+        <description>Persistent additive overrides: Room|watch/listen|real proxy ID|optional label. Prefer the source-assignment Actions.</description>
+      </property>
+      <property>
+        <name>Source Classification Overrides</name><type>STRING</type><default></default><readonly>false</readonly>
+        <description>Advanced: proxy ID|classification|watch/listen/both/none|visible/hidden|optional display name. Separate rows with semicolons. Refresh preserves this value.</description>
+      </property>
+      <property>
+        <name>Diagnostic Level</name><type>LIST</type>
+        <items><item>Off</item><item>Standard</item><item>Verbose</item></items><default>Standard</default><readonly>false</readonly>
+      </property>
+      <property>
+        <name>Diagnostic Source</name><type>DYNAMIC_LIST</type><readonly>false</readonly>
+        <description>Select any project or binding-discovered device/proxy for Trace Source Decision, including rejected and infrastructure nodes.</description>
+      </property>
+      <property>
+        <name>Discovery Reset Armed</name><type>LIST</type>
+        <items><item>No</item><item>Yes</item></items><default>No</default><readonly>false</readonly>
+        <description>Must be Yes before Forget Site Discovery State will run. Automatically returns to No.</description>
+      </property>
+      <property>
+        <name>Room Discovery Status</name><type>STRING</type><default>Not run</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Discovered Rooms</name><type>STRING</type><default>None</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Selected Room ID</name><type>STRING</type><default>None</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Last Error</name><type>STRING</type><default>None</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Exposed Rooms</name><type>STRING</type><default>None</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Source Resolution Status</name><type>STRING</type><default>Not run</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Last Source Refresh</name><type>STRING</type><default>never</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Source Refresh Status</name><type>STRING</type><default>Not run</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Rooms Scanned</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Watch Sources Found</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Listen Sources Found</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Live-learned Sources</name><type>STRING</type><default>Watch=0; Listen=0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Manual/Legacy Sources</name><type>STRING</type><default>Watch=0; Listen=0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Effective Sources</name><type>STRING</type><default>Watch=0; Listen=0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Graph Nodes</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>AV Graph Edges</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Topology Routes</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Infrastructure Nodes</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Ambiguous Candidates</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Unique Physical/Logical Sources</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Unique Physical Watch Sources</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Unique Physical Listen Sources</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Room/Watch Assignments</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Room/Listen Assignments</name><type>STRING</type><default>0</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>TuneIn Discovery Status</name><type>STRING</type><default>Not run</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Last Favourite Dispatch</name><type>STRING</type><default>None</default><readonly>true</readonly>
+      </property>
+      <property><name>Control4 Rooms Discovered</name><type>STRING</type><default>0</default><readonly>true</readonly></property>
+      <property><name>Control4 Rooms Scanned</name><type>STRING</type><default>0</default><readonly>true</readonly></property>
+      <property><name>HA Rooms Exposed</name><type>STRING</type><default>0</default><readonly>true</readonly></property>
+      <property><name>Topology Refresh Running</name><type>STRING</type><default>No</default><readonly>true</readonly></property>
+      <property><name>Topology Refresh Duration</name><type>STRING</type><default>0 seconds</default><readonly>true</readonly></property>
+      <property><name>Last Command</name><type>STRING</type><default>None</default><readonly>true</readonly></property>
+      <property><name>Last Command Timestamp</name><type>STRING</type><default>never</default><readonly>true</readonly></property>
+      <property><name>Last Command Target</name><type>STRING</type><default>None</default><readonly>true</readonly></property>
+      <property><name>Commands Last 10 Seconds</name><type>STRING</type><default>0</default><readonly>true</readonly></property>
+      <property><name>Room Events Last 10 Seconds</name><type>STRING</type><default>0</default><readonly>true</readonly></property>
+      <property><name>Active HTTP Clients</name><type>STRING</type><default>0</default><readonly>true</readonly></property>
+      <property><name>Active SSE Clients</name><type>STRING</type><default>0</default><readonly>true</readonly></property>
+      <property><name>Callback Re-entry Count</name><type>STRING</type><default>0</default><readonly>true</readonly></property>
+      <property><name>Last Source Selection</name><type>STRING</type><default>None</default><readonly>true</readonly></property>
+      <property><name>TuneIn Direct Proxy Available</name><type>STRING</type><default>No</default><readonly>true</readonly></property>
+      <property><name>TuneIn Favourite Requires Composer</name><type>STRING</type><default>Yes</default><readonly>true</readonly></property>
+      <property><name>Composer Mapping Observable</name><type>STRING</type><default>SDK cannot determine</default><readonly>true</readonly></property>
+      <property><name>Online Media Services Discovered</name><type>STRING</type><default>0</default><readonly>true</readonly></property>
+      <property><name>Online Media Services</name><type>STRING</type><default>None</default><readonly>true</readonly></property>
+      <property>
+        <name>Favourite Mapping Status</name><type>STRING</type><default>Not run</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Configured Room Name</name><type>STRING</type><default>None</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Configured Room ID</name><type>STRING</type><default>None</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Room Resolution</name><type>STRING</type><default>Waiting for room selection</default><readonly>true</readonly>
+      </property>
+      <property>
+        <name>Watch Sources</name><type>STRING</type><default></default><readonly>false</readonly>
+        <description>Deprecated legacy display only. It is not used for source ownership.</description>
+      </property>
+      <property>
+        <name>Listen Sources</name><type>STRING</type><default></default><readonly>false</readonly>
+        <description>Deprecated legacy display only. It is not used for source ownership.</description>
+      </property>
+      <property>
+        <name>Favourites</name><type>STRING</type><default>BBC Radio 1Xtra|TuneIn|s20277</default><readonly>false</readonly>
+        <description>Persistent manual favourite additions/overrides. TuneIn database favourites are discovered automatically and merged by Provider plus Provider ID.</description>
+      </property>
+      <property><name>Favourite Selection</name><type>DYNAMIC_LIST</type><readonly>false</readonly><description>Select a configured global favourite to edit or remove.</description></property>
+      <property><name>Favourite Name</name><type>STRING</type><default></default><readonly>false</readonly></property>
+      <property><name>Favourite Provider</name><type>STRING</type><default>TuneIn</default><readonly>false</readonly></property>
+      <property><name>Favourite Provider ID</name><type>STRING</type><default></default><readonly>false</readonly></property>
+      <property><name>Favourite Subtitle</name><type>STRING</type><default></default><readonly>false</readonly></property>
+      <property>
+        <name>Bridge Status</name><type>STRING</type><default>Driver not initialised</default><readonly>true</readonly>
+      </property>
+    </properties>
+  </config>
+  <combo>true</combo>
+  <proxies><proxy>dps_control4_bridge</proxy></proxies>
+  <events>
+    <event>
+      <id>1</id><name>Favourite Requested</name>
+      <description>A favourite request is ready; inspect Target Room ID, Target Room Name, Provider, Favourite ID and Favourite Name.</description>
+    </event>
+  </events>
+</devicedata>
